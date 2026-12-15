@@ -1,0 +1,71 @@
+name: Telegram PR notifications
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram message
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          ACTOR: ${{ github.actor }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "No Telegram secret available (e.g. review on a fork PR) - skipping."
+            exit 0
+          fi
+
+          case "$EVENT:$ACTION" in
+            pull_request_target:opened)           HEADER="🆕 New pull request" ;;
+            pull_request_target:reopened)         HEADER="🔄 Pull request reopened" ;;
+            pull_request_target:ready_for_review) HEADER="👀 Ready for review" ;;
+            pull_request_target:closed)
+              if [ "$MERGED" = "true" ]; then HEADER="✅ Pull request merged"
+              else HEADER="❌ Pull request closed"; fi ;;
+            pull_request_review:submitted)
+              case "$REVIEW_STATE" in
+                approved)          HEADER="👍 Approved by $ACTOR" ;;
+                changes_requested) HEADER="✏️ Changes requested by $ACTOR" ;;
+                *)                 HEADER="💬 Review comment by $ACTOR" ;;
+              esac ;;
+            *) exit 0 ;;
+          esac
+
+          TEXT=$(printf '%s\n\n#%s %s\n👤 %s\n🌿 %s → %s\n📦 %s\n\n%s' \
+            "$HEADER" "$PR_NUMBER" "$PR_TITLE" "$PR_AUTHOR" \
+            "$HEAD_BRANCH" "$BASE_BRANCH" "$REPO" "$PR_URL")
+
+          FAILED=0
+          IFS=',' read -ra CHAT_IDS <<< "$TELEGRAM_CHAT_ID"
+          for CHAT_ID in "${CHAT_IDS[@]}"; do
+            CHAT_ID="$(echo "$CHAT_ID" | xargs)"
+            [ -z "$CHAT_ID" ] && continue
+
+            jq -n --arg chat_id "$CHAT_ID" --arg text "$TEXT" \
+              '{chat_id: $chat_id, text: $text, disable_web_page_preview: true}' |
+            curl -sS --fail-with-body -X POST \
+              -H "Content-Type: application/json" -d @- \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              -o /dev/null \
+              || { echo "::warning::Failed to send to one of the chats"; FAILED=1; }
+          done
+          exit $FAILED
