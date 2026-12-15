@@ -1,0 +1,13 @@
+-- =============================================================
+-- V1: baseline. Intentionally empty — the schema starts here.
+--
+-- Rules for new migrations:
+--   * Name: V<next number>__<what_it_does>.sql   e.g. V2__create_users_table.sql
+--   * Never edit a migration that has already run; add a new one.
+--   * Tables: snake_case, plural. Columns: snake_case.
+--   * Tables for entities extending BaseEntity need:
+--       id         UUID        PRIMARY KEY,
+--       created_at TIMESTAMPTZ NOT NULL,
+--       updated_at TIMESTAMPTZ NOT NULL,
+--       version    BIGINT      NOT NULL DEFAULT 0
+-- =============================================================

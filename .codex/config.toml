@@ -1,0 +1,4 @@
+# Codex project config — READ-ONLY / TUTOR MODE (see AGENTS.md)
+# Codex may read files and run commands, but cannot write to the workspace.
+sandbox_mode = "read-only"
+approval_policy = "on-request"

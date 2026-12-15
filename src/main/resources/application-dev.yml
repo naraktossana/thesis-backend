@@ -1,0 +1,18 @@
+# Local development
+spring:
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  jwt:
+    # Dev-only fallback so the app starts without setup. Production MUST set JWT_SECRET.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+
+logging:
+  level:
+    com.thesis.backend: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: INFO
