@@ -34,6 +34,7 @@ REST API backend for the thesis project.
 - [Conventions](#conventions)
 - [Environment variables](#environment-variables)
 - [AI assistant policy](#ai-assistant-policy)
+- [Code quality rules](docs/CODE_QUALITY.md) — read before your first PR
 
 ---
 
